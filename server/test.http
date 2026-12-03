@@ -1,0 +1,19 @@
+### 1. Re-Upload PDF (Embedding model sync karne ke liye)
+POST http://localhost:5000/api/upload-pdf
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="pdf"; filename="undertaking.pdf"
+Content-Type: application/pdf
+
+< ./undertaking.pdf
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### 2. Test RAG Chat Route
+POST http://localhost:5000/api/chat
+Content-Type: application/json
+
+{
+  "question": "What is this undertaking document about?"
+}
+

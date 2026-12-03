@@ -1,0 +1,20 @@
+{
+  "watch": [
+    "server.js",
+    "whatsapp.js",
+    "systemController.js",
+    "tools/",
+    "security/"
+  ],
+  "ignore": [
+    "uploads/**",
+    ".wwebjs_auth/**",
+    ".wwebjs_cache/**",
+    "jarvis_whatsapp_profile/**",
+    "*.png",
+    "*.jpg",
+    "*.jpeg"
+  ],
+  "ext": "js,json"
+}
+
