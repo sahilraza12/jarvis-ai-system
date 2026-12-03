@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { uploadPdf } from '../services/api';
+import { uploadpdf } from '../services/api';
 
 const PdfUpload = ({ onUploadSuccess }) => {
   const [file, setFile] = useState(null);
