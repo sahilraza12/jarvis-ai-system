@@ -1,11 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { askQuestion, clearSession } from '../services/api';
+import { askQuestion, clearSession, getInstantBrowserCommand } from '../services/api';
 import { speakJarvis, stopSpeech } from '../services/voice';
 import Typewriter from './Typewriter';
 
 const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeListening, voiceTranscript }) => {
   const [question, setQuestion] = useState('');
-  const [chatLog, setChatLog] = useState([]);
+  const [chatLog, setChatLog] = useState([
+    {
+      sender: 'ai',
+      text: 'Boss, You can use me by simply typing a question or command—anything from "What\'s the weather?" to "Set a reminder for 3 pm." Just state what you need, and I\'ll provide the information or perform the task. If you want to explore specific features, let me know what you\'d like to try.'
+    }
+  ]);
   const [loading, setLoading] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [voiceGender, setVoiceGender] = useState('male');
@@ -30,6 +35,24 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
     let resumeAfterSpeech = false;
 
     try {
+      const instantResult = getInstantBrowserCommand(queryToSend);
+      if (instantResult) {
+        setChatLog((prev) => [...prev, {
+          sender: 'ai',
+          text: instantResult.answer,
+          sources: []
+        }]);
+        setLoading(false);
+        if (voiceEnabled) {
+          resumeAfterSpeech = speakJarvis(instantResult.answer, voiceGender, voiceAccent, {
+            onStart: pauseListening,
+            onEnd: resumeListening
+          });
+        }
+        if (fromVoice && !resumeAfterSpeech) resumeListening();
+        return;
+      }
+
       const res = await askQuestion(queryToSend);
       if (!res.success) {
         throw new Error(res.error || 'The assistant could not generate a response.');
@@ -86,7 +109,7 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
 
   return (
     <div className="hud-card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '10px' }}>
+      <div className="chat-toolbar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '10px' }}>
         <div className="hud-title" style={{ margin: 0 }}>
           <span>⚡ JARVIS INTELLIGENCE INTERFACE</span>
         </div>
@@ -143,7 +166,7 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
               </span>
               <div className={msg.sender === 'user' ? 'msg-bubble-user' : 'msg-bubble-ai'}>
                 {msg.sender === 'ai' && isLatestAiMessage ? (
-                  <Typewriter text={msg.text} speed={3} />
+                  <Typewriter text={msg.text} speed={1} />
                 ) : (
                   msg.text
                 )}

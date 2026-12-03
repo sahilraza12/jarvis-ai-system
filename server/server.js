@@ -5,7 +5,6 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { exec, execFile } from 'child_process';
-import PdfUpload from './components/pdfUpload';
 import { promisify } from 'node:util';
 import { MongoClient } from 'mongodb';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
@@ -18,7 +17,7 @@ import { StringOutputParser } from '@langchain/core/output_parsers';
 import { createWorker } from 'tesseract.js';
 
 // Local Modules
-import { sendWhatsAppMessage, parsePhoneNumber, extractMessageAfterNumber } from './whatsapp.js';
+import { parsePhoneNumber, extractMessageAfterNumber } from './whatsapp.js';
 import { startDesktopVoiceListener } from './voiceListener.js';
 import { looksLikeTimeQuery, getTimeReply } from './timeUtils.js';
 import { normalizeJarvisResponse, extractContextLineByNumber } from './jarvisResponseUtils.js';
@@ -437,7 +436,35 @@ async function handleSystemCommands(userQuery) {
     return { handled: true, preSpeech: getTimeReply(), postSpeech: '' };
   }
 
-  if (query === 'youtube' || /^(open|launch|start)\s+youtube$/.test(query)) {
+  const applicationCommands = [
+    { patterns: [/\b(?:open|launch|start)\s+(?:google\s+)?chrome\b/, /\bchrome\s+(?:kholo|open|chalao)\b/], command: 'start chrome', name: 'Chrome' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:vs\s*code|vscode)\b/, /\bvscode\s+(?:kholo|open|chalao)\b/], command: 'start code', name: 'VS Code' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:notepad|note\s+pad)\b/, /\bnotepad\s+(?:kholo|open|chalao)\b/], command: 'start notepad', name: 'Notepad' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:calculator|calc)\b/, /\b(?:calculator|calc)\s+(?:kholo|open|chalao)\b/], command: 'start calc', name: 'Calculator' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:command\s+prompt|cmd|terminal)\b/, /\b(?:cmd|terminal)\s+(?:kholo|open|chalao)\b/], command: 'start cmd', name: 'Command Prompt' },
+  ];
+
+  if (process.platform === 'win32') {
+    for (const app of applicationCommands) {
+      if (app.patterns.some((pattern) => pattern.test(query))) {
+        try {
+          exec(app.command);
+          const reply = getReplyStyle(userQuery) === 'hinglish'
+            ? `Ji Boss, ${app.name} open kar diya hai.`
+            : `Boss, ${app.name} is open.`;
+          return { handled: true, preSpeech: reply, postSpeech: '' };
+        } catch (error) {
+          console.error(`Could not open ${app.name}:`, error);
+          return { handled: true, preSpeech: `I could not open ${app.name}.`, postSpeech: '' };
+        }
+      }
+    }
+  }
+
+  if (/^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?(?:open|launch|start)\s+youtube\s*$/.test(query) || /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?youtube\s*$/.test(query)) {
+    if (process.platform !== 'win32') {
+      return { handled: true, preSpeech: 'YouTube opening is only available on Windows in this app.', postSpeech: '' };
+    }
     exec('start "" "https://www.youtube.com"');
     return { handled: true, preSpeech: 'Ji Boss, YouTube open kar diya hai. What would you like to watch?', postSpeech: '' };
   }
@@ -574,13 +601,18 @@ async function handleSystemCommands(userQuery) {
 
     if (person && person.length > 1) {
       const displayTarget = directNumber ? person : person.charAt(0).toUpperCase() + person.slice(1);
-      const sent = await sendWhatsAppMessage(person, message);
-
-      if (sent) {
-        return { handled: true, preSpeech: `Yes Boss, ${displayTarget} ko WhatsApp message bhej diya hai: "${message}".`, postSpeech: "" };
-      } else {
-        return { handled: true, preSpeech: `Boss, ${displayTarget} ko message bhejne me dikkat aayi. Check karein Terminal me WhatsApp scan hai ya nahi.`, postSpeech: "" };
+      if (directNumber) {
+        if (process.platform !== 'win32') {
+          return { handled: true, preSpeech: 'WhatsApp compose is only available on Windows in this app.', postSpeech: '' };
+        }
+        const composeUrl = `https://wa.me/${directNumber}?text=${encodeURIComponent(message)}`;
+        execFileAsync('rundll32.exe', ['url.dll,FileProtocolHandler', composeUrl])
+          .catch((error) => console.error('Could not open WhatsApp compose:', error));
+        return { handled: true, preSpeech: `Boss, ${displayTarget} ke liye WhatsApp chat prefilled message ke saath open kar di hai. Send confirm karna.`, postSpeech: '' };
       }
+
+      exec('start https://web.whatsapp.com/');
+      return { handled: true, preSpeech: `Boss, WhatsApp Web open kar diya hai. "${displayTarget}" ko ${message} message manually confirm karke bhejiye.`, postSpeech: '' };
     }
   }
 

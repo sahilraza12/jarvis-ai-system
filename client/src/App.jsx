@@ -193,86 +193,9 @@ function App() {
       <div className="hud-glow glow-left" />
       <div className="hud-glow glow-right" />
 
-      {/* Top HUD Header */}
-      <header className="hud-header">
-        <div className="hud-brand">
-          <div
-            className={`reactor-shell ${isListeningActive ? 'active' : 'paused'}`}
-            onClick={toggleMic}
-            title="Click to toggle Voice Engine"
-          >
-            <div className="reactor-ring outer-ring" />
-            <div className="reactor-ring inner-ring" />
-            <div className="reactor-core" />
-          </div>
-
-          <div className="brand-text">
-            <h1>J.A.R.V.I.S</h1>
-            <p className="hud-subtitle">
-              AI Desktop Assistant &bull; LangChain, RAG &amp; OS Automation
-            </p>
-          </div>
-        </div>
-
-        <div className="header-status-row">
-          <button
-            type="button"
-            className={`voice-pill ${isListeningActive ? 'online' : 'paused'}`}
-            onClick={toggleMic}
-            disabled={!voiceSupported}
-          >
-            <span className="pulse-dot" />
-            {voiceStatus}
-          </button>
-          <button
-            type="button"
-            className="btn-hud"
-            onClick={toggleVoiceLanguage}
-            disabled={!voiceSupported}
-            title="Switch speech recognition language"
-          >
-            INPUT: {voiceLanguage === 'en-IN' ? 'ENGLISH' : 'हिंदी'}
-          </button>
-
-          <span className="status-pill">
-            <span className="dot-cyan" /> SYSTEM ONLINE
-          </span>
-          <span className="status-pill">
-            <span className="dot-cyan" /> AI CORE ACTIVE
-          </span>
-        </div>
-      </header>
-
       {/* Main Workspace */}
       <main className="dashboard-layout">
-        <aside className="hud-panel sidebar-panel">
-          <div className="panel-header">
-            <span className="panel-tag">MODULE 01</span>
-            <h2>Knowledge Base (RAG)</h2>
-          </div>
-
-          <div className="panel-body">
-            <PdfUpload onUploadSuccess={(file) => setActiveDocument(file)} />
-
-            <div className={`doc-status-card ${activeDocument ? 'loaded' : ''}`}>
-              <span className="doc-label">ACTIVE DOCUMENT</span>
-              <p className="doc-name">
-                {activeDocument
-                  ? typeof activeDocument === 'string'
-                    ? activeDocument
-                    : activeDocument.name || 'Document Loaded'
-                  : 'No PDF loaded yet'}
-              </p>
-            </div>
-          </div>
-        </aside>
-
         <section className="hud-panel chat-panel">
-          <div className="panel-header">
-            <span className="panel-tag">MODULE 02</span>
-            <h2>Neural Command Interface</h2>
-          </div>
-
           <div className="panel-body chat-body">
             <ChatWindow
               isListening={isListeningActive}
