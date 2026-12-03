@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import PdfUpload from './components/PdfUpload';
+import PdfUpload from './components/pdfUpload';
 import ChatWindow from './components/ChatWindow';
 import './App.css';
 
