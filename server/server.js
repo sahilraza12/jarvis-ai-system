@@ -5,6 +5,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { exec, execFile } from 'child_process';
+import PdfUpload from './components/PDFUpload';
 import { promisify } from 'node:util';
 import { MongoClient } from 'mongodb';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
