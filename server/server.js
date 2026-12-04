@@ -486,7 +486,10 @@ async function handleSystemCommands(userQuery) {
     }
   }
 
-  if (/^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?(?:open|launch|start)\s+youtube\s*$/.test(query) || /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?youtube\s*$/.test(query)) {
+  if (
+    /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?(?:open|launch|start)\s+youtube\s*$/.test(query)
+    || /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?youtube(?:\s+(?:open|kholo?|khol\s+do|chalao|chala\s+do|on))?\s*$/.test(query)
+  ) {
     if (process.platform !== 'win32') {
       return { handled: true, preSpeech: 'YouTube opening is only available on Windows in this app.', postSpeech: '' };
     }
@@ -605,7 +608,13 @@ async function handleSystemCommands(userQuery) {
   if (isWhatsAppCommand(query)) {
     const directNumber = parsePhoneNumber(query);
     const hasPersonIntent = /\b(?:ko|to)\b/.test(query);
-    const isOpenOnly = (query.includes('open') || query.includes('kholo') || query.includes('chalao') || query.includes('on')) && !hasPersonIntent && !directNumber;
+    const isOpenOnly = (
+      /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?whatsapp$/.test(query)
+      || query.includes('open')
+      || query.includes('kholo')
+      || query.includes('chalao')
+      || query.includes('on')
+    ) && !hasPersonIntent && !directNumber;
 
     if (isOpenOnly) {
       try {

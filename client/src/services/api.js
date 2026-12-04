@@ -8,15 +8,13 @@ const LOCAL_CHAT_URL = LOCAL_API_BASE_URL.endsWith('/api')
   : `${LOCAL_API_BASE_URL}/api/chat`;
 
 const looksLikeFastSystemCommand = (question) => /\b(?:time|date|youtube|whatsapp|drive|chrome|vscode|vs code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|lock (?:pc|laptop|screen)|shutdown|restart)\b/i.test(question);
-const requiresLocalDesktop = (question) => /\b(?:[a-z]\s*drive|drive\s+[a-z]|open|launch|start|khol\w*|chala\w*|bhej\w*|send|message|msg|lock|shutdown|restart)\b/i.test(question)
-  && /\b(?:drive|chrome|vscode|vs\s*code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|whatsapp|pc|laptop|screen)\b/i.test(question);
-
-function openBrowserUrl(url) {
-  const openedWindow = window.open(url, '_blank', 'noopener,noreferrer');
-  if (!openedWindow) {
-    window.location.assign(url);
-  }
-}
+const requiresLocalDesktop = (question) => (
+  /^(?:hey\s+)?(?:jarvis\s+)?(?:whatsapp|youtube)$/i.test(question.trim())
+  || (
+    /\b(?:[a-z]\s*drive|drive\s+[a-z]|open|launch|start|play|search|watch|find|khol\w*|chala\w*|bajao|lagao|dikhao|bhej\w*|send|message|msg|lock|shutdown|restart)\b/i.test(question)
+    && /\b(?:drive|chrome|vscode|vs\s*code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|whatsapp|youtube|pc|laptop|screen)\b/i.test(question)
+  )
+);
 
 export const parseInstantYouTubeTarget = (question) => {
   let normalized = question.trim().toLowerCase()
@@ -131,54 +129,6 @@ export const getInstantBrowserCommand = (question) => {
       answer: `Boss, the current time is ${time} and today is ${date}.`,
       sources: []
     };
-  }
-
-  if (/^(?:hey\s+)?(?:jarvis\s+)?(?:(?:open|launch|start)\s+youtube|youtube(?:\s+(?:open|kholo?|khol\s+do|chalao|chala\s+do|on))?)$/i.test(normalized)) {
-    openBrowserUrl('https://www.youtube.com');
-    return {
-      success: true,
-      isCommand: true,
-      answer: 'Ji Boss, YouTube open kar diya hai.',
-      sources: []
-    };
-  }
-
-  if (/\byoutube\b/i.test(normalized) && /\b(?:play|search|watch|find|bajao|chalao|lagao|dikhao|song|gaana|gana|music|video)\b/i.test(normalized)) {
-    const target = parseInstantYouTubeTarget(normalized);
-    if (target) {
-      const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(target)}`;
-      openBrowserUrl(searchUrl);
-      return {
-        success: true,
-        isCommand: true,
-        answer: `Ji Boss, YouTube par "${target}" search kar diya hai.`,
-        sources: []
-      };
-    }
-  }
-
-  if (/^(?:hey\s+)?(?:jarvis\s+)?(?:(?:open|launch|start)\s+whatsapp|whatsapp(?:\s+(?:open|kholo?|khol\s+do|chalao|chala\s+do|on))?)$/i.test(normalized)) {
-    openBrowserUrl('https://web.whatsapp.com/');
-    return {
-      success: true,
-      isCommand: true,
-      answer: 'Ji Boss, WhatsApp Web open kar diya hai.',
-      sources: []
-    };
-  }
-
-  if (/\b(?:whatsapp|message|msg|send|bhejo|bhej)\b/i.test(normalized)) {
-    const whatsapp = parseInstantWhatsAppCommand(normalized);
-    if (whatsapp?.number) {
-      const composeUrl = `https://wa.me/${whatsapp.number}?text=${encodeURIComponent(whatsapp.message)}`;
-      openBrowserUrl(composeUrl);
-      return {
-        success: true,
-        isCommand: true,
-        answer: `Boss, WhatsApp chat open kar di hai with the message "${whatsapp.message}". Message send karne ke liye WhatsApp mein confirm karna.`,
-        sources: []
-      };
-    }
   }
 
   return null;
