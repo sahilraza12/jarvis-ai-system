@@ -40,6 +40,7 @@ test('recognizes YouTube open commands in Hinglish without treating them as sear
   assert.equal(isYouTubeOpenIntent('YouTube on karo'), true);
   assert.equal(isYouTubeOpenIntent('Jarvis YouTube kholo'), true);
   assert.equal(isYouTubeOpenIntent('open YouTube'), true);
+  assert.equal(isYouTubeOpenIntent('हे जार्विस ओपन ओपन यूट्यूब'), true);
   assert.equal(isYouTubeOpenIntent('YouTube search songs'), false);
 });
 
@@ -48,6 +49,8 @@ test('parses Google search commands in English and Hinglish', () => {
   assert.equal(parseGoogleSearchQuery('Google me jaake cricket score search karo'), 'cricket score');
   assert.equal(parseGoogleSearchQuery('Google pe jao aur cricket score search karo'), 'cricket score');
   assert.equal(parseGoogleSearchQuery('Google search JavaScript fetch'), 'JavaScript fetch');
+  assert.equal(parseGoogleSearchQuery('हे जार्विस गूगल क्रोम में सर्च करो शुभम गेम खेल रहा है'), 'शुभम गेम खेल रहा है');
+  assert.equal(parseGoogleSearchQuery('Chrome mein search weather in Delhi karo'), 'weather in Delhi');
   assert.equal(parseGoogleSearchQuery('can you search Google for a YouTube video'), 'a YouTube video');
   assert.equal(parseGoogleSearchQuery('search for a video on YouTube'), null);
 });
@@ -56,6 +59,8 @@ test('parses drive-open commands in English and Hinglish', () => {
   assert.equal(parseDriveOpenIntent('open D drive'), 'd');
   assert.equal(parseDriveOpenIntent('D drive kholo'), 'd');
   assert.equal(parseDriveOpenIntent('drive D open karo'), 'd');
+  assert.equal(parseDriveOpenIntent('ड्राइव सी खोलो'), 'c');
+  assert.equal(parseDriveOpenIntent('डी ड्राइव ओपन करो'), 'd');
   assert.equal(parseDriveOpenIntent('what is a D drive'), null);
 });
 

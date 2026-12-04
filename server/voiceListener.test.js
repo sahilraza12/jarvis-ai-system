@@ -10,6 +10,8 @@ test('recognizes Jarvis wake words and direct commands', () => {
   assert.equal(shouldHandleVoiceInput('youtube on karo'), true);
   assert.equal(shouldHandleVoiceInput('open c drive'), true);
   assert.equal(shouldHandleVoiceInput('whatsapp kholo'), true);
+  assert.equal(shouldHandleVoiceInput('गूगल क्रोम में सर्च करो मौसम'), true);
+  assert.equal(shouldHandleVoiceInput('ओपन यूट्यूब'), true);
   assert.equal(shouldHandleVoiceInput('hello there'), false);
 });
 

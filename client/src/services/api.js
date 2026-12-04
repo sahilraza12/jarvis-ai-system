@@ -1,4 +1,7 @@
 import axios from 'axios';
+import { getGoogleSearchUrl } from './webCommands.js';
+
+export { getInstantWebCommand } from './webCommands.js';
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
 const API_BASE_URL = BASE_URL.endsWith('/api') ? BASE_URL : `${BASE_URL}/api`;
@@ -7,14 +10,17 @@ const LOCAL_CHAT_URL = LOCAL_API_BASE_URL.endsWith('/api')
   ? `${LOCAL_API_BASE_URL}/chat`
   : `${LOCAL_API_BASE_URL}/api/chat`;
 
-const looksLikeFastSystemCommand = (question) => /\b(?:time|date|youtube|whatsapp|google|drive|chrome|vscode|vs code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|lock (?:pc|laptop|screen)|shutdown|restart)\b/i.test(question);
-const requiresLocalDesktop = (question) => (
-  /^(?:hey\s+)?(?:jarvis\s+)?(?:whatsapp|youtube)$/i.test(question.trim())
-  || (
-    /\b(?:[a-z]\s*drive|drive\s+[a-z]|open|launch|start|play|search|watch|find|khol\w*|chala\w*|bajao|lagao|dikhao|bhej\w*|send|message|msg|lock|shutdown|restart|on|karo|kar\s+do)\b/i.test(question)
-    && /\b(?:drive|chrome|vscode|vs\s*code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|whatsapp|youtube|google|pc|laptop|screen)\b/i.test(question)
-  )
-);
+const looksLikeFastSystemCommand = (question) => /\b(?:time|date|youtube|whatsapp|google|drive|chrome|vscode|vs code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|lock (?:pc|laptop|screen)|shutdown|restart)\b|यूट्यूब|व्हाट्स(?:एप|ऐप)|गूगल|ड्राइव|क्रोम|नोटपैड|कैलकुलेटर|सी ड्राइव|डी ड्राइव|ड्राइव सी|ड्राइव डी/i.test(question);
+const requiresLocalDesktop = (question) => {
+  if (getGoogleSearchUrl(question)) return false;
+
+  return /^(?:hey\s+)?(?:jarvis\s+)?(?:whatsapp|youtube)$/i.test(question.trim())
+    || (
+    /\b(?:[a-z]\s*drive|drive\s+[a-z]|open|launch|start|play|search|watch|find|khol\w*|chala\w*|bajao|lagao|dikhao|bhej\w*|send|message|msg|lock|shutdown|restart|on|karo|kar\s+do)\b|ओपन|खोलो|खोलें|खोल\s+दो|चालू\s+करो/i.test(question)
+    && (/\b(?:drive|chrome|vscode|vs\s*code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|whatsapp|youtube|pc|laptop|screen)\b/i.test(question)
+      || /यूट्यूब|व्हाट्स(?:एप|ऐप)|ड्राइव|क्रोम|नोटपैड|कैलकुलेटर|सी ड्राइव|डी ड्राइव|ड्राइव सी|ड्राइव डी/i.test(question))
+    );
+};
 
 export const parseInstantYouTubeTarget = (question) => {
   let normalized = question.trim().toLowerCase()

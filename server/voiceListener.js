@@ -11,7 +11,7 @@ export function shouldHandleVoiceInput(rawText) {
   if (!normalized) return false;
 
   const hasWakeWord = /\b(jarvis|javis|travis|garvis|hey\s*jarvis|hello\s*jarvis|ok\s*jarvis)\b/.test(normalized);
-  const hasDirectCommand = /\b(open\s+(youtube|[a-z]\s*drive|drive|notepad|chrome|cmd)|(?:youtube|whatsapp|chrome|drive\s+[a-z]|[a-z]\s*drive)\s+(?:on\s+karo|open|kholo?|khol\s+do|chalao)|lock\s+(pc|laptop|screen)|play\s+(music|song)|(?:play|search|watch|chalao|bajao|lagao)\s+.*youtube|youtube\s+(par\s+)?(play|search|watch|gaana|gana)|time\s+now|date\s+today|what\s+time|what\s+date|samay\s+(kya|batao)|aaj\s+ki\s+date)\b/.test(normalized);
+  const hasDirectCommand = /\b(open\s+(youtube|[a-z]\s*drive|drive|notepad|chrome|cmd)|(?:youtube|whatsapp|chrome|drive\s+[a-z]|[a-z]\s*drive)\s+(?:on\s+karo|open|kholo?|khol\s+do|chalao)|lock\s+(pc|laptop|screen)|play\s+(music|song)|(?:play|search|watch|chalao|bajao|lagao)\s+.*youtube|youtube\s+(par\s+)?(play|search|watch|gaana|gana)|time\s+now|date\s+today|what\s+time|what\s+date|samay\s+(kya|batao)|aaj\s+ki\s+date)\b|(?:ओपन|खोलो|खोल\s+दो)\s+(?:यूट्यूब|व्हाट्सएप|क्रोम|गूगल ड्राइव)|गूगल\s+(?:क्रोम\s+)?में\s+(?:सर्च|खोजो)\s/.test(normalized);
 
   return hasWakeWord || hasDirectCommand;
 }

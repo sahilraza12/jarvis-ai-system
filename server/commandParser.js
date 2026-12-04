@@ -26,17 +26,30 @@ export function isYouTubeOpenIntent(text) {
   if (!text || typeof text !== 'string') return false;
 
   const normalized = text.toLowerCase().trim()
-    .replace(/^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?/, '')
+    .replace(/^(?:(?:hey|ok|okay|hello)\s+)?(?:jarvis|जार्विस|हे\s+जार्विस)\s*/, '')
     .replace(/[.!?]+$/, '')
     .trim();
 
-  return /^(?:(?:open|launch|start)\s+youtube|youtube)(?:\s+(?:on|open|kholo?|khol\s+do|chalao|chala\s+do))?(?:\s+(?:karo|kar\s+do))?$/.test(normalized);
+  return /^(?:(?:(?:open|launch|start|ओपन)\s+){1,2}(?:youtube|यूट्यूब)|(?:youtube|यूट्यूब))(?:\s+(?:on|open|kholo?|khol\s+do|chalao|chala\s+do|खोलो|खोल\s+दो|चालू\s+करो))?(?:\s+(?:karo|kar\s+do|करो|कर\s+दो))?$/.test(normalized);
 }
 
 export function parseGoogleSearchQuery(text) {
   if (!text || typeof text !== 'string') return null;
 
-  let query = text.trim().replace(/^(?:hey\s+)?jarvis[\s,:!-]*/i, '').trim();
+  let query = text.trim()
+    .replace(/^(?:(?:hey|hello)\s+)?(?:jarvis|जार्विस|हे\s+जार्विस)[\s,:!-]*/i, '')
+    .trim();
+
+  const hindiGoogleSearch = query.match(/^(?:google|गूगल)(?:\s+(?:chrome|क्रोम))?\s+(?:me|mein|में|par|pe|पर)\s+(?:(?:jaake|jake|जाकर|जाके)\s+)?(?:search|सर्च|खोजो?|खोजें)\s+(?:(?:karo|kar\s+do|करो|करें|कर\s+दो)\s+)?(.+)$/i);
+  if (hindiGoogleSearch) {
+    return hindiGoogleSearch[1].replace(/[.!?]+$/, '').trim() || null;
+  }
+
+  const chromeSearch = query.match(/^(?:chrome|क्रोम)\s+(?:mein|में|open\s+karke|खोलकर)\s+(?:search|सर्च)\s+(?:(?:for|karo|करो)\s+)?(.+)$/i);
+  if (chromeSearch) {
+    return chromeSearch[1].replace(/\s+(?:karo|kar\s+do|करो|कर\s+दो)$/i, '').trim() || null;
+  }
+
   if (
     !/^(?:please\s+)?(?:(?:can|could) you\s+)?(?:google|search|look\s+up)\b/i.test(query)
     || /\b(?:on|in|par|pe)\s+youtube\b/i.test(query)
@@ -70,7 +83,7 @@ export function parseDriveOpenIntent(text) {
 
   const normalized = text.toLowerCase().trim();
   if (
-    !/\b(?:open|launch|go|show|browse|khol\w*|chala\w*)\b/i.test(normalized)
+    !/\b(?:open|launch|go|show|browse|khol\w*|chala\w*)\b|खोलो|खोलें|ओपन/i.test(normalized)
     || /\b(?:folder|directory|file|read|inside)\b/i.test(normalized)
   ) {
     return null;
@@ -80,6 +93,11 @@ export function parseDriveOpenIntent(text) {
     || normalized.match(/\b([a-z])\s*drive\b/i)
     || normalized.match(/\b([a-z])\s*:/i);
 
+  const hindiDriveMatch = normalized.match(/(?:ड्राइव\s*(सी|डी)|(?:^|\s)(सी|डी)\s*ड्राइव)(?:$|\s)/);
+  if (!match && hindiDriveMatch) {
+    return (hindiDriveMatch[1] || hindiDriveMatch[2]) === 'सी' ? 'c' : 'd';
+  }
+
   return match ? (match[1] || match[2]).toLowerCase() : null;
 }
 
@@ -87,7 +105,7 @@ export function isWhatsAppCommand(text) {
   if (!text || typeof text !== 'string') return false;
 
   const normalized = text.toLowerCase();
-  if (/\bwhatsapp\b/.test(normalized)) return true;
+  if (/\bwhatsapp\b|व्हाट्स(?:एप|ऐप)/.test(normalized)) return true;
 
   const hasMessagingAction = /\b(?:send|bhej\w*|message|msg)\b/.test(normalized);
   const hasRecipientMarker = /\b(?:to|ko)\b/.test(normalized);

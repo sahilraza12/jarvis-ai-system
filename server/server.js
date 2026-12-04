@@ -464,16 +464,19 @@ async function handleSystemCommands(userQuery) {
   }
 
   const applicationCommands = [
-    { patterns: [/\b(?:open|launch|start)\s+(?:google\s+)?chrome\b/, /\bchrome\s+(?:kholo?|khol\s+do|open(?:\s+karke)?|chalao|chala\s+do|on\s+karo)\b/], command: 'start chrome', name: 'Chrome' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:google\s+)?chrome\b/, /\bchrome\s+(?:kholo?|khol\s+do|open(?:\s+karke)?|chalao|chala\s+do|on\s+karo)\b/, /(?:ओपन|खोलो|खोल\s+दो)\s+(?:गूगल\s+)?क्रोम|(?:क्रोम|गूगल क्रोम)\s+(?:खोलो|खोल\s+दो|ओपन करो)/], command: 'start chrome', name: 'Chrome' },
     { patterns: [/\b(?:open|launch|start)\s+(?:vs\s*code|vscode)\b/, /\bvscode\s+(?:kholo?|khol\s+do|open|chalao|chala\s+do|on\s+karo)\b/], command: 'start code', name: 'VS Code' },
     { patterns: [/\b(?:open|launch|start)\s+(?:notepad|note\s+pad)\b/, /\bnotepad\s+(?:kholo?|khol\s+do|open|chalao|chala\s+do|on\s+karo)\b/], command: 'start notepad', name: 'Notepad' },
     { patterns: [/\b(?:open|launch|start)\s+(?:calculator|calc)\b/, /\b(?:calculator|calc)\s+(?:kholo?|khol\s+do|open|chalao|chala\s+do|on\s+karo)\b/], command: 'start calc', name: 'Calculator' },
     { patterns: [/\b(?:open|launch|start)\s+(?:command\s+prompt|cmd|terminal)\b/, /\b(?:cmd|terminal)\s+(?:kholo?|khol\s+do|open|chalao|chala\s+do|on\s+karo)\b/], command: 'start cmd', name: 'Command Prompt' },
   ];
 
-  if (process.platform === 'win32') {
-    for (const app of applicationCommands) {
-      if (app.patterns.some((pattern) => pattern.test(query))) {
+  for (const app of applicationCommands) {
+    if (app.patterns.some((pattern) => pattern.test(query))) {
+      if (process.platform !== 'win32') {
+        return { handled: true, preSpeech: `${app.name} kholne ke liye isi PC par Windows JARVIS server chalu karein.`, postSpeech: '' };
+      }
+
         try {
           await launchWindowsApp(app.command.replace(/^start\s+/i, ''));
           const reply = getReplyStyle(userQuery) === 'hinglish'
@@ -484,7 +487,6 @@ async function handleSystemCommands(userQuery) {
           console.error(`Could not open ${app.name}:`, error);
           return { handled: true, preSpeech: `I could not open ${app.name}.`, postSpeech: '' };
         }
-      }
     }
   }
 
@@ -517,16 +519,14 @@ async function handleSystemCommands(userQuery) {
 
   const googleSearchQuery = parseGoogleSearchQuery(userQuery);
   if (googleSearchQuery) {
-    if (process.platform !== 'win32') {
-      return { handled: true, preSpeech: 'Google search is only available on Windows in this app.', postSpeech: '' };
-    }
-    
     let searchPageOpened = false;
     try {
-      const searchUrl = new URL('https://www.google.com/search');
-      searchUrl.searchParams.set('q', googleSearchQuery);
-      await openWindowsUrl(searchUrl.toString());
-      searchPageOpened = true;
+      if (process.platform === 'win32') {
+        const searchUrl = new URL('https://www.google.com/search');
+        searchUrl.searchParams.set('q', googleSearchQuery);
+        await openWindowsUrl(searchUrl.toString());
+        searchPageOpened = true;
+      }
       const results = await searchWeb(googleSearchQuery);
       const reply = getReplyStyle(userQuery) === 'hinglish'
         ? `Boss, "${googleSearchQuery}" ke web search results mil gaye:\n${results.map((result, index) => `${index + 1}. ${result.title} — ${result.snippet}`).join('\n')}`
@@ -549,6 +549,10 @@ async function handleSystemCommands(userQuery) {
         ? getReplyStyle(userQuery) === 'hinglish'
           ? 'Google search page khol diya hai, lekin results nahi mil paaye. Internet connection check karke phir try karein.'
           : 'The Google search page opened, but I could not retrieve results. Check the internet connection and try again.'
+        : process.platform !== 'win32'
+          ? getReplyStyle(userQuery) === 'hinglish'
+            ? 'Live search results nahi mil paaye. Internet connection check karke phir try karein.'
+            : 'I could not retrieve live search results. Check the internet connection and try again.'
         : getReplyStyle(userQuery) === 'hinglish'
           ? 'Google search khol nahi paaya. Browser check karke dobara try karein.'
           : 'I could not open Google search. Please check the browser and try again.';
@@ -626,8 +630,9 @@ async function handleSystemCommands(userQuery) {
     const directNumber = parsePhoneNumber(query);
     const hasPersonIntent = /\b(?:ko|to)\b/.test(query);
     const isOpenOnly = (
-      /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?whatsapp(?:\s+(?:open|launch|start|kholo?|khol\s+do|chalao|chala\s+do|on\s+karo))?$/.test(query)
+      /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?(?:whatsapp|व्हाट्सएप|व्हाट्सऐप)(?:\s+(?:open|launch|start|kholo?|khol\s+do|chalao|chala\s+do|on\s+karo|खोलो|खोल\s+दो|चालू\s+करो))?$/.test(query)
       || /\b(?:open|launch|start|khol\w*|chala\w*|on\s+karo)\b/.test(query)
+      || /(?:ओपन|खोलो|खोल\s+दो|चालू\s+करो)/.test(query)
     ) && !hasPersonIntent && !directNumber;
 
     if (isOpenOnly) {

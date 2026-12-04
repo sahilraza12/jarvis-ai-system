@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { askQuestion, clearSession, getInstantBrowserCommand } from '../services/api';
+import { getGoogleSearchUrl, getInstantWebCommand } from '../services/webCommands.js';
 import { speakJarvis, stopSpeech } from '../services/voice';
 import Typewriter from './Typewriter';
 
@@ -44,6 +45,40 @@ const ChatWindow = ({
     let resumeAfterSpeech = false;
 
     try {
+      const googleSearchUrl = getGoogleSearchUrl(queryToSend);
+      if (googleSearchUrl) {
+        const searchWindow = window.open(googleSearchUrl, '_blank');
+        if (searchWindow) searchWindow.opener = null;
+      }
+
+      const webCommand = getInstantWebCommand(queryToSend);
+      if (webCommand) {
+        const openedWindow = window.open(webCommand.url, '_blank');
+        if (openedWindow) openedWindow.opener = null;
+        const aiMessage = {
+          sender: 'ai',
+          text: openedWindow
+            ? webCommand.answer
+            : `${webCommand.title} tab popup block hua. Neeche diye link par click karke kholiye.`,
+          sources: [{
+            id: 1,
+            type: 'web',
+            title: webCommand.title,
+            url: webCommand.url,
+            content: webCommand.answer
+          }]
+        };
+        setChatLog((prev) => [...prev, aiMessage]);
+        setLoading(false);
+        if (voiceEnabled) {
+          resumeAfterSpeech = speakJarvis(aiMessage.text, voiceGender, voiceAccent, {
+            onStart: pauseListening,
+            onEnd: resumeListening
+          });
+        }
+        return;
+      }
+
       const instantResult = getInstantBrowserCommand(queryToSend);
       if (instantResult) {
         setChatLog((prev) => [...prev, {
