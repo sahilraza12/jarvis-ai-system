@@ -8,19 +8,31 @@ const LOCAL_CHAT_URL = LOCAL_API_BASE_URL.endsWith('/api')
   : `${LOCAL_API_BASE_URL}/api/chat`;
 
 const looksLikeFastSystemCommand = (question) => /\b(?:time|date|youtube|whatsapp|drive|chrome|vscode|vs code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|lock (?:pc|laptop|screen)|shutdown|restart)\b/i.test(question);
+const requiresLocalDesktop = (question) => /\b(?:[a-z]\s*drive|drive\s+[a-z]|open|launch|start|khol\w*|chala\w*|bhej\w*|send|message|msg|lock|shutdown|restart)\b/i.test(question)
+  && /\b(?:drive|chrome|vscode|vs\s*code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|whatsapp|pc|laptop|screen)\b/i.test(question);
+
+function openBrowserUrl(url) {
+  const openedWindow = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!openedWindow) {
+    window.location.assign(url);
+  }
+}
 
 export const parseInstantYouTubeTarget = (question) => {
-  const normalized = question.trim().toLowerCase();
+  let normalized = question.trim().toLowerCase()
+    .replace(/^(?:hey\s+)?(?:jarvis\s+)?/i, '')
+    .replace(/^(?:please\s+)?/i, '');
   if (!normalized) return null;
 
-  let target = normalized
-    .replace(/^(?:hey\s+)?(?:jarvis\s+)?/i, '')
-    .replace(/^(?:please\s+)?/i, '')
-    .replace(/^(?:play|search|watch|find|bajao|chalao|lagao|dikhao)\s+/i, '')
-    .replace(/\s+(?:on|in|par|pe)\s+youtube\s*$/i, '')
-    .replace(/^youtube\s*(?:on|in|par|pe)?\s+/i, '')
-    .replace(/\s+(?:on|in|par|pe)\s+youtube\s+/i, ' ')
-    .replace(/\s+(?:search|play|karo|chalao|bajao|lagao)\s*$/i, '')
+  normalized = normalized.replace(/^(?:play|search|watch|find|bajao|chalao|lagao|dikhao)\s+/i, '');
+  normalized = normalized.replace(/^youtube\s*(?:(?:on|in|par|pe)\s+)?/i, '');
+  normalized = normalized.replace(/\s+(?:(?:on|in|par|pe)\s+)?youtube\s*$/i, '');
+
+  const target = normalized
+    .replace(/^(?:a\s+)?(?:song|gaana|gana|music|video)\s+(?:search|play|bajao|chalao|lagao)\s+/i, '')
+    .replace(/^(?:search|play|watch|bajao|chalao|lagao|dikhao)\s+/i, '')
+    .replace(/\s+(?:search|play|watch|bajao|chalao|lagao|karo|kar\s+do|please)(?:\s+(?:karo|kar\s+do))?\s*$/i, '')
+    .replace(/\s+(?:a\s+)?(?:songs?|gaane?|gaana|gana|music|videos?)\s*$/i, '')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -36,6 +48,7 @@ export const parseInstantWhatsAppCommand = (question) => {
   if (!numberMatch) return { number: null, message: null };
 
   let digits = numberMatch[0].replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) return { number: null, message: null };
   if (digits.length === 10) digits = `91${digits}`;
 
   const afterNumber = normalized
@@ -74,7 +87,19 @@ export const askQuestion = async (question) => {
         return localResponse.data;
       }
     } catch {
-      // The local desktop agent is unavailable. Continue with the cloud API.
+      if (requiresLocalDesktop(question)) {
+        return {
+          success: false,
+          error: 'Local JARVIS desktop service is not reachable. Start the JARVIS server on this PC to open drives or desktop apps.'
+        };
+      }
+    }
+
+    if (requiresLocalDesktop(question)) {
+      return {
+        success: false,
+        error: 'This action needs the JARVIS server running on this PC. A cloud server cannot open your local apps or drives.'
+      };
     }
   }
 
@@ -108,8 +133,8 @@ export const getInstantBrowserCommand = (question) => {
     };
   }
 
-  if (/^(?:hey\s+)?(?:jarvis\s+)?(?:youtube|open(?:\s+)?youtube|launch(?:\s+)?youtube|start(?:\s+)?youtube)$/i.test(normalized)) {
-    window.open('https://www.youtube.com', '_blank', 'noopener,noreferrer');
+  if (/^(?:hey\s+)?(?:jarvis\s+)?(?:(?:open|launch|start)\s+youtube|youtube(?:\s+(?:open|kholo?|khol\s+do|chalao|chala\s+do|on))?)$/i.test(normalized)) {
+    openBrowserUrl('https://www.youtube.com');
     return {
       success: true,
       isCommand: true,
@@ -118,11 +143,11 @@ export const getInstantBrowserCommand = (question) => {
     };
   }
 
-  if (/\byoutube\b/i.test(normalized) && /^(?=.*(?:play|search|watch|find|bajao|chalao|lagao|dikhao|on|in|par|pe|gaana|gana|song|music|video)).+$/i.test(normalized)) {
+  if (/\byoutube\b/i.test(normalized) && /\b(?:play|search|watch|find|bajao|chalao|lagao|dikhao|song|gaana|gana|music|video)\b/i.test(normalized)) {
     const target = parseInstantYouTubeTarget(normalized);
     if (target) {
       const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(target)}`;
-      window.open(searchUrl, '_blank', 'noopener,noreferrer');
+      openBrowserUrl(searchUrl);
       return {
         success: true,
         isCommand: true,
@@ -132,8 +157,8 @@ export const getInstantBrowserCommand = (question) => {
     }
   }
 
-  if (/^(?:hey\s+)?(?:jarvis\s+)?(?:whatsapp|open(?:\s+)?whatsapp|launch(?:\s+)?whatsapp|start(?:\s+)?whatsapp)$/i.test(normalized)) {
-    window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
+  if (/^(?:hey\s+)?(?:jarvis\s+)?(?:(?:open|launch|start)\s+whatsapp|whatsapp(?:\s+(?:open|kholo?|khol\s+do|chalao|chala\s+do|on))?)$/i.test(normalized)) {
+    openBrowserUrl('https://web.whatsapp.com/');
     return {
       success: true,
       isCommand: true,
@@ -146,7 +171,7 @@ export const getInstantBrowserCommand = (question) => {
     const whatsapp = parseInstantWhatsAppCommand(normalized);
     if (whatsapp?.number) {
       const composeUrl = `https://wa.me/${whatsapp.number}?text=${encodeURIComponent(whatsapp.message)}`;
-      window.open(composeUrl, '_blank', 'noopener,noreferrer');
+      openBrowserUrl(composeUrl);
       return {
         success: true,
         isCommand: true,

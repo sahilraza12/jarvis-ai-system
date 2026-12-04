@@ -101,7 +101,10 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
     stopSpeech();
     try {
       await clearSession();
-      setChatLog([]);
+      setChatLog([{
+        sender: 'ai',
+        text: 'Memory cleared. Ready for a new command, Boss.'
+      }]);
     } catch (err) {
       alert("Failed to clear session: " + err.message);
     }
@@ -109,28 +112,31 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
 
   return (
     <div className="hud-card">
-      <div className="chat-toolbar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '10px' }}>
-        <div className="hud-title" style={{ margin: 0 }}>
-          <span>⚡ JARVIS INTELLIGENCE INTERFACE</span>
+      <div className="chat-toolbar">
+        <div className="hud-title">
+          <span className="hud-status-dot" />
+          JARVIS <span className="hud-title-muted">// NEURAL INTERFACE</span>
         </div>
         
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="chat-toolbar-actions">
           <button
-            className="btn-hud"
-            style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+            className="toolbar-btn"
             onClick={() => setVoiceAccent(voiceAccent === 'foreign' ? 'indian' : 'foreign')}
             title="Toggle Accent"
+            aria-label={`Switch accent from ${voiceAccent}`}
           >
-            ACCENT: {voiceAccent === 'foreign' ? '🌐 FOREIGN (UK/US)' : '🇮🇳 INDIAN'}
+            <span className="toolbar-label">ACCENT</span>
+            {voiceAccent === 'foreign' ? 'EN' : 'IN'}
           </button>
 
           <button
-            className="btn-hud"
-            style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+            className="toolbar-btn"
             onClick={() => setVoiceGender(voiceGender === 'male' ? 'female' : 'male')}
             title="Toggle Voice Gender"
+            aria-label={`Switch voice from ${voiceGender}`}
           >
-            VOICE: {voiceGender === 'male' ? '👨 MALE' : '👩 FEMALE'}
+            <span className="toolbar-label">VOICE</span>
+            {voiceGender === 'male' ? 'M' : 'F'}
           </button>
 
           <button 
@@ -140,12 +146,13 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
               setVoiceEnabled(!voiceEnabled);
             }}
             title={voiceEnabled ? "Mute Voice Output" : "Enable Voice Output"}
+            aria-label={voiceEnabled ? "Mute voice output" : "Enable voice output"}
           >
             {voiceEnabled ? '🔊' : '🔇'}
           </button>
 
-          <button className="btn-hud-danger" onClick={handleClearSession}>
-            CLEAR MEMORY
+          <button className="clear-session-btn" onClick={handleClearSession} title="Clear conversation memory" aria-label="Clear conversation memory">
+            CLEAR
           </button>
         </div>
       </div>
@@ -203,32 +210,35 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
         <div ref={chatEndRef} />
       </div>
 
-      <div className="hud-input-group">
+      <form
+        className="hud-input-group"
+        onSubmit={(event) => {
+          event.preventDefault();
+          stopSpeech();
+          handleSend();
+        }}
+      >
         <button 
+          type="button"
           className={`voice-toggle-btn ${isListening ? 'active' : ''}`}
           onClick={onToggleListening}
           title={isListening ? 'Pause background listening' : 'Enable background listening'}
-          style={{ width: '45px', height: '45px', borderRadius: '8px' }}
+          aria-label={isListening ? 'Pause background listening' : 'Enable background listening'}
         >
           {isListening ? '🎙️' : '🎤'}
         </button>
         <input
           type="text"
           className="hud-input"
+          aria-label="Command or question"
           placeholder={isListening ? "Listening... Speak now!" : "ENTER COMMAND OR ASK QUESTION..."}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              stopSpeech(); // Enter press hone par bhi speech stop ho jayegi
-              handleSend();
-            }
-          }}
         />
-        <button className="btn-hud" onClick={() => handleSend()} disabled={loading}>
+        <button className="btn-hud execute-btn" type="submit" disabled={loading || !question.trim()}>
           EXECUTE
         </button>
-      </div>
+      </form>
     </div>
   );
 };

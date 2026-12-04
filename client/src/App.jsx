@@ -5,10 +5,7 @@ import './App.css';
 
 function App() {
   const [activeDocument, setActiveDocument] = useState(null);
-  const [voiceStatus, setVoiceStatus] = useState('Voice Engine Paused');
   const [isListeningActive, setIsListeningActive] = useState(false);
-  const [voiceSupported, setVoiceSupported] = useState(true);
-  const [voiceLanguage, setVoiceLanguage] = useState('en-IN');
   const [voiceTranscript, setVoiceTranscript] = useState(null);
   const recognitionRef = useRef(null);
   const recognitionStateRef = useRef('stopped');
@@ -35,7 +32,6 @@ function App() {
 
       shouldListenRef.current = false;
       setIsListeningActive(false);
-      setVoiceStatus('Could not start microphone');
       console.error('Speech recognition could not start:', error);
     }
   }
@@ -61,14 +57,12 @@ function App() {
   function pauseListening() {
     pausedForReplyRef.current = true;
     setIsListeningActive(false);
-    setVoiceStatus('Listening paused while JARVIS replies');
     stopRecognition();
   }
 
   function resumeListening() {
     if (!shouldListenRef.current) return;
     pausedForReplyRef.current = false;
-    setVoiceStatus('Restarting microphone...');
     if (recognitionStateRef.current === 'stopped') {
       startRecognition();
     }
@@ -80,38 +74,18 @@ function App() {
       pausedForReplyRef.current = false;
       stopRecognition();
       setIsListeningActive(false);
-      setVoiceStatus('Voice Engine Paused');
     } else {
       if (!recognitionRef.current) return;
       shouldListenRef.current = true;
       pausedForReplyRef.current = false;
       setIsListeningActive(true);
-      setVoiceStatus('Starting microphone...');
       startRecognition();
-    }
-  }
-
-  function toggleVoiceLanguage() {
-    const nextLanguage = voiceLanguageRef.current === 'en-IN' ? 'hi-IN' : 'en-IN';
-    voiceLanguageRef.current = nextLanguage;
-    setVoiceLanguage(nextLanguage);
-
-    const shouldRestart = shouldListenRef.current && !pausedForReplyRef.current;
-    if (shouldRestart) pauseListening();
-    if (recognitionRef.current) recognitionRef.current.lang = nextLanguage;
-    if (shouldRestart) {
-      restartTimerRef.current = setTimeout(() => {
-        restartTimerRef.current = null;
-        resumeListening();
-      }, 250);
     }
   }
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      setVoiceSupported(false);
-      setVoiceStatus('Speech recognition is not supported in this browser');
       return undefined;
     }
 
@@ -124,7 +98,6 @@ function App() {
     recognition.onstart = () => {
       recognitionStateRef.current = 'running';
       setIsListeningActive(true);
-      setVoiceStatus(voiceLanguageRef.current === 'hi-IN' ? 'Listening (Hindi)' : 'Listening (English)');
     };
 
     recognition.onresult = (event) => {
@@ -147,11 +120,9 @@ function App() {
         shouldListenRef.current = false;
         pausedForReplyRef.current = false;
         setIsListeningActive(false);
-        setVoiceStatus('Microphone permission blocked');
       } else if (event.error === 'language-not-supported') {
         shouldListenRef.current = false;
         setIsListeningActive(false);
-        setVoiceStatus('Selected speech language is not supported');
       }
     };
 
@@ -193,9 +164,72 @@ function App() {
       <div className="hud-glow glow-left" />
       <div className="hud-glow glow-right" />
 
+      <header className="hud-header">
+        <div className="hud-brand">
+          <button
+            type="button"
+            className={`reactor-shell ${isListeningActive ? 'active' : 'paused'}`}
+            onClick={toggleMic}
+            title="Click to toggle Voice Engine"
+            aria-label={isListeningActive ? 'Pause voice engine' : 'Enable voice engine'}
+          >
+            <span className="reactor-ring outer-ring" />
+            <span className="reactor-ring inner-ring" />
+            <span className="reactor-core" />
+          </button>
+
+          <div className="brand-text">
+            <h1>J.A.R.V.I.S</h1>
+            <p className="hud-subtitle">
+              AI Desktop Assistant &bull; LangChain, RAG &amp; OS Automation
+            </p>
+          </div>
+        </div>
+
+        <div className="header-status-row">
+          <span className={`voice-pill ${isListeningActive ? 'online' : 'paused'}`}>
+            <span className="pulse-dot" />
+            {isListeningActive ? 'Listening' : 'Voice Engine Paused'}
+          </span>
+          <span className="status-pill">
+            <span className="dot-cyan" /> SYSTEM ONLINE
+          </span>
+          <span className="status-pill">
+            <span className="dot-cyan" /> AI CORE ACTIVE
+          </span>
+        </div>
+      </header>
+
       {/* Main Workspace */}
       <main className="dashboard-layout">
+        <aside className="hud-panel sidebar-panel">
+          <div className="panel-header">
+            <span className="panel-tag">MODULE 01</span>
+            <h2>Knowledge Base (RAG)</h2>
+          </div>
+
+          <div className="panel-body">
+            <PdfUpload onUploadSuccess={(file) => setActiveDocument(file)} />
+
+            <div className={`doc-status-card ${activeDocument ? 'loaded' : ''}`}>
+              <span className="doc-label">ACTIVE DOCUMENT</span>
+              <p className="doc-name">
+                {activeDocument
+                  ? typeof activeDocument === 'string'
+                    ? activeDocument
+                    : activeDocument.name || 'Document Loaded'
+                  : 'No PDF loaded yet'}
+              </p>
+            </div>
+          </div>
+        </aside>
+
         <section className="hud-panel chat-panel">
+          <div className="panel-header">
+            <span className="panel-tag">MODULE 02</span>
+            <h2>Neural Command Interface</h2>
+          </div>
+
           <div className="panel-body chat-body">
             <ChatWindow
               isListening={isListeningActive}

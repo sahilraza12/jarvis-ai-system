@@ -4,7 +4,7 @@ import cors from 'cors';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { exec, execFile } from 'child_process';
+import { exec, execFile, spawn } from 'child_process';
 import { promisify } from 'node:util';
 import { MongoClient } from 'mongodb';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
@@ -47,6 +47,31 @@ dotenv.config();
 
 const app = express();
 const execFileAsync = promisify(execFile);
+
+function openWindowsUrl(url) {
+  if (process.platform !== 'win32') {
+    throw new Error('Opening a browser on the local PC requires the Windows JARVIS server.');
+  }
+  return launchWindowsProcess('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
+}
+
+function launchWindowsApp(application) {
+  if (process.platform !== 'win32') {
+    throw new Error('Opening desktop applications requires the Windows JARVIS server.');
+  }
+  return launchWindowsProcess('cmd.exe', ['/d', '/c', 'start', '', application]);
+}
+
+function launchWindowsProcess(file, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { detached: true, stdio: 'ignore' });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -448,7 +473,7 @@ async function handleSystemCommands(userQuery) {
     for (const app of applicationCommands) {
       if (app.patterns.some((pattern) => pattern.test(query))) {
         try {
-          exec(app.command);
+          await launchWindowsApp(app.command.replace(/^start\s+/i, ''));
           const reply = getReplyStyle(userQuery) === 'hinglish'
             ? `Ji Boss, ${app.name} open kar diya hai.`
             : `Boss, ${app.name} is open.`;
@@ -465,7 +490,12 @@ async function handleSystemCommands(userQuery) {
     if (process.platform !== 'win32') {
       return { handled: true, preSpeech: 'YouTube opening is only available on Windows in this app.', postSpeech: '' };
     }
-    exec('start "" "https://www.youtube.com"');
+    try {
+      await openWindowsUrl('https://www.youtube.com');
+    } catch (error) {
+      console.error('Could not open YouTube:', error);
+      return { handled: true, preSpeech: 'YouTube open nahi ho paaya. Browser installation aur Windows server check karein.', postSpeech: '' };
+    }
     return { handled: true, preSpeech: 'Ji Boss, YouTube open kar diya hai. What would you like to watch?', postSpeech: '' };
   }
 
@@ -492,7 +522,7 @@ async function handleSystemCommands(userQuery) {
     try {
       const searchUrl = new URL('https://www.google.com/search');
       searchUrl.searchParams.set('q', googleSearchQuery);
-      await execFileAsync('rundll32.exe', ['url.dll,FileProtocolHandler', searchUrl.toString()]);
+      await openWindowsUrl(searchUrl.toString());
       const reply = getReplyStyle(userQuery) === 'hinglish'
         ? `Google par "${googleSearchQuery}" search khol diya hai, Boss.`
         : `Searching Google for "${googleSearchQuery}".`;
@@ -521,7 +551,7 @@ async function handleSystemCommands(userQuery) {
     }
 
     try {
-      await execFileAsync('explorer.exe', [driveRoot]);
+      await launchWindowsProcess('explorer.exe', [driveRoot]);
       const reply = getReplyStyle(userQuery) === 'hinglish'
         ? `${driveLetter.toUpperCase()} drive khol diya hai, Boss.`
         : `The ${driveLetter.toUpperCase()} drive is open.`;
@@ -541,7 +571,12 @@ async function handleSystemCommands(userQuery) {
     if (driveRoot) {
       const folderTargetPath = path.join(driveRoot, openAndReadIntent.folder);
       if (fs.existsSync(folderTargetPath)) {
-        exec(`explorer "${folderTargetPath}"`);
+        try {
+          await launchWindowsProcess('explorer.exe', [folderTargetPath]);
+        } catch (error) {
+          console.error(`Could not open folder ${folderTargetPath}:`, error);
+          return { handled: true, preSpeech: `Boss, ${openAndReadIntent.folder} folder open nahi ho paaya.`, postSpeech: '' };
+        }
         if (openAndReadIntent.readInside) {
           const folderItems = fs.readdirSync(folderTargetPath).slice(0, 10);
           const contentText = folderItems.length ? folderItems.join(', ') : 'folder empty hai.';
@@ -573,8 +608,13 @@ async function handleSystemCommands(userQuery) {
     const isOpenOnly = (query.includes('open') || query.includes('kholo') || query.includes('chalao') || query.includes('on')) && !hasPersonIntent && !directNumber;
 
     if (isOpenOnly) {
-      exec('start https://web.whatsapp.com/');
-      return { handled: true, preSpeech: "Yes Boss, WhatsApp Web open kar diya hai.", postSpeech: "" };
+      try {
+        await openWindowsUrl('https://web.whatsapp.com/');
+        return { handled: true, preSpeech: "Yes Boss, WhatsApp Web open kar diya hai.", postSpeech: "" };
+      } catch (error) {
+        console.error('Could not open WhatsApp Web:', error);
+        return { handled: true, preSpeech: 'WhatsApp Web open nahi ho paaya. Windows JARVIS server check karein.', postSpeech: '' };
+      }
     }
 
     let person = "";
@@ -602,17 +642,21 @@ async function handleSystemCommands(userQuery) {
     if (person && person.length > 1) {
       const displayTarget = directNumber ? person : person.charAt(0).toUpperCase() + person.slice(1);
       if (directNumber) {
-        if (process.platform !== 'win32') {
-          return { handled: true, preSpeech: 'WhatsApp compose is only available on Windows in this app.', postSpeech: '' };
+        try {
+          const composeUrl = `https://wa.me/${directNumber}?text=${encodeURIComponent(message)}`;
+          await openWindowsUrl(composeUrl);
+          return { handled: true, preSpeech: `Boss, ${displayTarget} ke liye WhatsApp chat prefilled message ke saath open kar di hai. Send confirm karna.`, postSpeech: '' };
+        } catch (error) {
+          console.error('Could not open WhatsApp compose:', error);
+          return { handled: true, preSpeech: 'WhatsApp chat open nahi ho paayi. Windows JARVIS server aur browser check karein.', postSpeech: '' };
         }
-        const composeUrl = `https://wa.me/${directNumber}?text=${encodeURIComponent(message)}`;
-        execFileAsync('rundll32.exe', ['url.dll,FileProtocolHandler', composeUrl])
-          .catch((error) => console.error('Could not open WhatsApp compose:', error));
-        return { handled: true, preSpeech: `Boss, ${displayTarget} ke liye WhatsApp chat prefilled message ke saath open kar di hai. Send confirm karna.`, postSpeech: '' };
       }
 
-      exec('start https://web.whatsapp.com/');
-      return { handled: true, preSpeech: `Boss, WhatsApp Web open kar diya hai. "${displayTarget}" ko ${message} message manually confirm karke bhejiye.`, postSpeech: '' };
+      return {
+        handled: true,
+        preSpeech: `Boss, "${displayTarget}" contact ko message bhejne ke liye uska country code ke saath phone number dein. Abhi kuch send nahi hua.`,
+        postSpeech: ''
+      };
     }
   }
 
