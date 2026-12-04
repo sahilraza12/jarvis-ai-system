@@ -661,6 +661,12 @@ body::before {
   padding: 0 4px 4px;
 }
 
+.voice-input-error {
+  margin: 6px 4px 0;
+  color: #ff9aaa;
+  font-size: 0.82rem;
+}
+
 .voice-toggle-btn {
   display: grid;
   width: 44px;

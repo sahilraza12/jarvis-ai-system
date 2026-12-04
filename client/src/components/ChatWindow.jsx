@@ -3,7 +3,16 @@ import { askQuestion, clearSession, getInstantBrowserCommand } from '../services
 import { speakJarvis, stopSpeech } from '../services/voice';
 import Typewriter from './Typewriter';
 
-const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeListening, voiceTranscript }) => {
+const ChatWindow = ({
+  isListening,
+  voiceLanguage,
+  voiceError,
+  onToggleListening,
+  onToggleVoiceLanguage,
+  pauseListening,
+  resumeListening,
+  voiceTranscript
+}) => {
   const [question, setQuestion] = useState('');
   const [chatLog, setChatLog] = useState([
     {
@@ -131,6 +140,16 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
 
           <button
             className="toolbar-btn"
+            onClick={onToggleVoiceLanguage}
+            title={`Switch speech recognition to ${voiceLanguage === 'hi-IN' ? 'English (India)' : 'Hindi (India)'}`}
+            aria-label={`Speech recognition language: ${voiceLanguage === 'hi-IN' ? 'Hindi' : 'English'}`}
+          >
+            <span className="toolbar-label">INPUT</span>
+            {voiceLanguage === 'hi-IN' ? 'HI' : 'EN'}
+          </button>
+
+          <button
+            className="toolbar-btn"
             onClick={() => setVoiceGender(voiceGender === 'male' ? 'female' : 'male')}
             title="Toggle Voice Gender"
             aria-label={`Switch voice from ${voiceGender}`}
@@ -209,6 +228,8 @@ const ChatWindow = ({ isListening, onToggleListening, pauseListening, resumeList
         )}
         <div ref={chatEndRef} />
       </div>
+
+      {voiceError && <p className="voice-input-error" role="status">{voiceError}</p>}
 
       <form
         className="hud-input-group"

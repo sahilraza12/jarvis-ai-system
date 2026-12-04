@@ -7,13 +7,15 @@ function App() {
   const [activeDocument, setActiveDocument] = useState(null);
   const [isListeningActive, setIsListeningActive] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState(null);
+  const [voiceLanguage, setVoiceLanguage] = useState('hi-IN');
+  const [voiceError, setVoiceError] = useState('');
   const recognitionRef = useRef(null);
   const recognitionStateRef = useRef('stopped');
   const shouldListenRef = useRef(false);
   const pausedForReplyRef = useRef(false);
   const restartTimerRef = useRef(null);
   const transcriptIdRef = useRef(0);
-  const voiceLanguageRef = useRef('en-IN');
+  const voiceLanguageRef = useRef('hi-IN');
 
   function startRecognition() {
     const recognition = recognitionRef.current;
@@ -32,6 +34,7 @@ function App() {
 
       shouldListenRef.current = false;
       setIsListeningActive(false);
+      setVoiceError('Voice recognition could not start. Check your microphone and browser permissions.');
       console.error('Speech recognition could not start:', error);
     }
   }
@@ -74,18 +77,32 @@ function App() {
       pausedForReplyRef.current = false;
       stopRecognition();
       setIsListeningActive(false);
+      setVoiceError('');
     } else {
-      if (!recognitionRef.current) return;
+      if (!recognitionRef.current) {
+        setVoiceError('Speech recognition is unavailable. Please use Chrome or Edge.');
+        return;
+      }
       shouldListenRef.current = true;
       pausedForReplyRef.current = false;
+      setVoiceError('');
       setIsListeningActive(true);
       startRecognition();
     }
   }
 
+  function toggleVoiceLanguage() {
+    const nextLanguage = voiceLanguageRef.current === 'hi-IN' ? 'en-IN' : 'hi-IN';
+    voiceLanguageRef.current = nextLanguage;
+    setVoiceLanguage(nextLanguage);
+    setVoiceError('');
+    if (shouldListenRef.current) stopRecognition();
+  }
+
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
+      setVoiceError('Speech recognition is unavailable. Please use Chrome or Edge.');
       return undefined;
     }
 
@@ -109,13 +126,27 @@ function App() {
 
       const transcript = finalParts.join(' ').trim();
       if (transcript && shouldListenRef.current && !pausedForReplyRef.current) {
+        setVoiceError('');
         pauseListening();
         setVoiceTranscript({ id: ++transcriptIdRef.current, text: transcript });
       }
     };
 
+    recognition.onnomatch = () => {
+      setVoiceError('I could not recognize that. Try the HI/EN speech-language switch and speak clearly.');
+    };
+
     recognition.onerror = (event) => {
       console.warn('Speech recognition error:', event.error);
+      const errorMessages = {
+        'no-speech': 'No speech detected. Speak clearly near the microphone and try again.',
+        'audio-capture': 'No microphone was detected. Check your microphone connection.',
+        'not-allowed': 'Microphone access is blocked. Allow microphone access for this site.',
+        'service-not-allowed': 'Speech recognition is blocked by the browser.',
+        'language-not-supported': 'This speech language is not supported by the browser.',
+        network: 'Speech recognition needs an internet connection. Check your connection and retry.'
+      };
+      setVoiceError(errorMessages[event.error] || `Speech recognition failed: ${event.error}.`);
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         shouldListenRef.current = false;
         pausedForReplyRef.current = false;
@@ -155,6 +186,19 @@ function App() {
       recognitionRef.current = null;
       recognitionStateRef.current = 'stopped';
     };
+  }, []);
+
+  useEffect(() => {
+    const resumeWhenVisible = () => {
+      if (document.visibilityState !== 'visible' || !shouldListenRef.current) return;
+      if (window.speechSynthesis?.speaking || window.speechSynthesis?.pending) return;
+
+      pausedForReplyRef.current = false;
+      resumeListening();
+    };
+
+    document.addEventListener('visibilitychange', resumeWhenVisible);
+    return () => document.removeEventListener('visibilitychange', resumeWhenVisible);
   }, []);
 
   return (
@@ -233,7 +277,10 @@ function App() {
           <div className="panel-body chat-body">
             <ChatWindow
               isListening={isListeningActive}
+              voiceLanguage={voiceLanguage}
+              voiceError={voiceError}
               onToggleListening={toggleMic}
+              onToggleVoiceLanguage={toggleVoiceLanguage}
               pauseListening={pauseListening}
               resumeListening={resumeListening}
               voiceTranscript={voiceTranscript}
