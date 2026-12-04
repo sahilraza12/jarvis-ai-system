@@ -7,6 +7,9 @@ test('recognizes Jarvis wake words and direct commands', () => {
   assert.equal(shouldHandleVoiceInput('jarvis open youtube'), true);
   assert.equal(shouldHandleVoiceInput('hey jarvis play music'), true);
   assert.equal(shouldHandleVoiceInput('lock pc'), true);
+  assert.equal(shouldHandleVoiceInput('youtube on karo'), true);
+  assert.equal(shouldHandleVoiceInput('open c drive'), true);
+  assert.equal(shouldHandleVoiceInput('whatsapp kholo'), true);
   assert.equal(shouldHandleVoiceInput('hello there'), false);
 });
 

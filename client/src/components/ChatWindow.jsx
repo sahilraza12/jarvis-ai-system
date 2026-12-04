@@ -200,12 +200,16 @@ const ChatWindow = ({
                 {msg.sources && msg.sources.length > 0 && (
                   <details className="sources-accordion" style={{ marginTop: '12px' }}>
                     <summary className="sources-summary" style={{ color: 'var(--cyan-glow)', cursor: 'pointer', fontSize: '0.8rem' }}>
-                      🔍 RELEVANT DATA CHUNKS ({msg.sources.length})
+                      🔍 {msg.sources.some((source) => source.type === 'web') ? 'WEB SEARCH RESULTS' : 'RELEVANT DATA CHUNKS'} ({msg.sources.length})
                     </summary>
                     <div className="sources-list" style={{ marginTop: '8px' }}>
                       {msg.sources.map((src) => (
                         <div key={src.id} className="source-item" style={{ background: 'rgba(0,243,255,0.05)', padding: '8px', border: '1px solid rgba(0,243,255,0.2)', marginBottom: '5px' }}>
-                          <div style={{ color: '#00f3ff', fontWeight: 'bold' }}>CHUNK #{src.id} · PAGE {src.page ?? 'N/A'}</div>
+                          <div style={{ color: '#00f3ff', fontWeight: 'bold' }}>
+                            {src.type === 'web'
+                              ? <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a>
+                              : `CHUNK #${src.id} · PAGE ${src.page ?? 'N/A'}`}
+                          </div>
                           <div>{src.content}</div>
                         </div>
                       ))}

@@ -24,6 +24,7 @@ import { normalizeJarvisResponse, extractContextLineByNumber } from './jarvisRes
 import { getReplyStyle } from './languageUtils.js';
 import {
   isWhatsAppCommand,
+  isYouTubeOpenIntent,
   parseChunkNumber,
   parseDriveOpenIntent,
   parseGoogleSearchQuery,
@@ -38,6 +39,7 @@ import {
 } from './systemController.js';
 import { extractExactAnswer } from './pdfDataExtractor.js';
 import { extractPdfPagesWithOcr } from './pdfOcr.js';
+import { searchWeb } from './webSearch.js';
 
 // Security Validator & Windows Executor Architecture
 import { validateIntent } from './executor/validator.js';
@@ -462,11 +464,11 @@ async function handleSystemCommands(userQuery) {
   }
 
   const applicationCommands = [
-    { patterns: [/\b(?:open|launch|start)\s+(?:google\s+)?chrome\b/, /\bchrome\s+(?:kholo|open|chalao)\b/], command: 'start chrome', name: 'Chrome' },
-    { patterns: [/\b(?:open|launch|start)\s+(?:vs\s*code|vscode)\b/, /\bvscode\s+(?:kholo|open|chalao)\b/], command: 'start code', name: 'VS Code' },
-    { patterns: [/\b(?:open|launch|start)\s+(?:notepad|note\s+pad)\b/, /\bnotepad\s+(?:kholo|open|chalao)\b/], command: 'start notepad', name: 'Notepad' },
-    { patterns: [/\b(?:open|launch|start)\s+(?:calculator|calc)\b/, /\b(?:calculator|calc)\s+(?:kholo|open|chalao)\b/], command: 'start calc', name: 'Calculator' },
-    { patterns: [/\b(?:open|launch|start)\s+(?:command\s+prompt|cmd|terminal)\b/, /\b(?:cmd|terminal)\s+(?:kholo|open|chalao)\b/], command: 'start cmd', name: 'Command Prompt' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:google\s+)?chrome\b/, /\bchrome\s+(?:kholo?|khol\s+do|open(?:\s+karke)?|chalao|chala\s+do|on\s+karo)\b/], command: 'start chrome', name: 'Chrome' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:vs\s*code|vscode)\b/, /\bvscode\s+(?:kholo?|khol\s+do|open|chalao|chala\s+do|on\s+karo)\b/], command: 'start code', name: 'VS Code' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:notepad|note\s+pad)\b/, /\bnotepad\s+(?:kholo?|khol\s+do|open|chalao|chala\s+do|on\s+karo)\b/], command: 'start notepad', name: 'Notepad' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:calculator|calc)\b/, /\b(?:calculator|calc)\s+(?:kholo?|khol\s+do|open|chalao|chala\s+do|on\s+karo)\b/], command: 'start calc', name: 'Calculator' },
+    { patterns: [/\b(?:open|launch|start)\s+(?:command\s+prompt|cmd|terminal)\b/, /\b(?:cmd|terminal)\s+(?:kholo?|khol\s+do|open|chalao|chala\s+do|on\s+karo)\b/], command: 'start cmd', name: 'Command Prompt' },
   ];
 
   if (process.platform === 'win32') {
@@ -486,10 +488,7 @@ async function handleSystemCommands(userQuery) {
     }
   }
 
-  if (
-    /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?(?:open|launch|start)\s+youtube\s*$/.test(query)
-    || /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?youtube(?:\s+(?:open|kholo?|khol\s+do|chalao|chala\s+do|on))?\s*$/.test(query)
-  ) {
+  if (isYouTubeOpenIntent(query)) {
     if (process.platform !== 'win32') {
       return { handled: true, preSpeech: 'YouTube opening is only available on Windows in this app.', postSpeech: '' };
     }
@@ -522,19 +521,37 @@ async function handleSystemCommands(userQuery) {
       return { handled: true, preSpeech: 'Google search is only available on Windows in this app.', postSpeech: '' };
     }
     
+    let searchPageOpened = false;
     try {
       const searchUrl = new URL('https://www.google.com/search');
       searchUrl.searchParams.set('q', googleSearchQuery);
       await openWindowsUrl(searchUrl.toString());
+      searchPageOpened = true;
+      const results = await searchWeb(googleSearchQuery);
       const reply = getReplyStyle(userQuery) === 'hinglish'
-        ? `Google par "${googleSearchQuery}" search khol diya hai, Boss.`
-        : `Searching Google for "${googleSearchQuery}".`;
-      return { handled: true, preSpeech: reply, postSpeech: '' };
+        ? `Boss, "${googleSearchQuery}" ke web search results mil gaye:\n${results.map((result, index) => `${index + 1}. ${result.title} — ${result.snippet}`).join('\n')}`
+        : `Web search results for "${googleSearchQuery}":\n${results.map((result, index) => `${index + 1}. ${result.title} — ${result.snippet}`).join('\n')}`;
+      return {
+        handled: true,
+        preSpeech: reply,
+        postSpeech: '',
+        sources: results.map((result, index) => ({
+          id: index + 1,
+          title: result.title,
+          url: result.url,
+          content: result.snippet,
+          type: 'web'
+        }))
+      };
     } catch (error) {
-      console.error('❌ Could not open Google search:', error);
-      const reply = getReplyStyle(userQuery) === 'hinglish'
-        ? 'Google search khol nahi paaya. Browser ko check karke dobara try karein.'
-        : 'I could not open Google search. Please check the browser and try again.';
+      console.error('❌ Google search failed:', error);
+      const reply = searchPageOpened
+        ? getReplyStyle(userQuery) === 'hinglish'
+          ? 'Google search page khol diya hai, lekin results nahi mil paaye. Internet connection check karke phir try karein.'
+          : 'The Google search page opened, but I could not retrieve results. Check the internet connection and try again.'
+        : getReplyStyle(userQuery) === 'hinglish'
+          ? 'Google search khol nahi paaya. Browser check karke dobara try karein.'
+          : 'I could not open Google search. Please check the browser and try again.';
       return { handled: true, preSpeech: reply, postSpeech: '' };
     }
   }
@@ -609,11 +626,8 @@ async function handleSystemCommands(userQuery) {
     const directNumber = parsePhoneNumber(query);
     const hasPersonIntent = /\b(?:ko|to)\b/.test(query);
     const isOpenOnly = (
-      /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?whatsapp$/.test(query)
-      || query.includes('open')
-      || query.includes('kholo')
-      || query.includes('chalao')
-      || query.includes('on')
+      /^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?whatsapp(?:\s+(?:open|launch|start|kholo?|khol\s+do|chalao|chala\s+do|on\s+karo))?$/.test(query)
+      || /\b(?:open|launch|start|khol\w*|chala\w*|on\s+karo)\b/.test(query)
     ) && !hasPersonIntent && !directNumber;
 
     if (isOpenOnly) {
@@ -807,8 +821,8 @@ app.post('/api/chat', async (req, res) => {
         isCommand: true,
         answer: commandResult.preSpeech,
         postSpeech: commandResult.postSpeech || "",
-        sourcesCount: 0,
-        sources: []
+        sourcesCount: commandResult.sources?.length || 0,
+        sources: commandResult.sources || []
       });
     }
 

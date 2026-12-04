@@ -22,6 +22,17 @@ export function parseYouTubeSearchTarget(text) {
   return candidate.replace(/^(?:the|a|an)\s+/i, '').trim();
 }
 
+export function isYouTubeOpenIntent(text) {
+  if (!text || typeof text !== 'string') return false;
+
+  const normalized = text.toLowerCase().trim()
+    .replace(/^(?:(?:hey|ok|okay)\s+)?(?:jarvis\s+)?/, '')
+    .replace(/[.!?]+$/, '')
+    .trim();
+
+  return /^(?:(?:open|launch|start)\s+youtube|youtube)(?:\s+(?:on|open|kholo?|khol\s+do|chalao|chala\s+do))?(?:\s+(?:karo|kar\s+do))?$/.test(normalized);
+}
+
 export function parseGoogleSearchQuery(text) {
   if (!text || typeof text !== 'string') return null;
 

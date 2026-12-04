@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 
 import {
   isWhatsAppCommand,
+  isYouTubeOpenIntent,
   parseChunkNumber,
   parseDriveOpenIntent,
   parseGoogleSearchQuery,
   parseOpenAndReadIntent,
   parseYouTubeSearchTarget
 } from './commandParser.js';
+import { validateIntent } from './executor/validator.js';
 
 test('extracts drive, folder and file intent from a natural command', () => {
   const result = parseOpenAndReadIntent('in drive d there is a folder name document go and open and read what is written inside it');
@@ -34,6 +36,13 @@ test('extracts YouTube song search targets from natural phrases', () => {
   assert.equal(parseYouTubeSearchTarget('youtube search brink of glory'), 'brink of glory');
 });
 
+test('recognizes YouTube open commands in Hinglish without treating them as searches', () => {
+  assert.equal(isYouTubeOpenIntent('YouTube on karo'), true);
+  assert.equal(isYouTubeOpenIntent('Jarvis YouTube kholo'), true);
+  assert.equal(isYouTubeOpenIntent('open YouTube'), true);
+  assert.equal(isYouTubeOpenIntent('YouTube search songs'), false);
+});
+
 test('parses Google search commands in English and Hinglish', () => {
   assert.equal(parseGoogleSearchQuery('search for weather in Delhi on Google'), 'weather in Delhi');
   assert.equal(parseGoogleSearchQuery('Google me jaake cricket score search karo'), 'cricket score');
@@ -48,6 +57,13 @@ test('parses drive-open commands in English and Hinglish', () => {
   assert.equal(parseDriveOpenIntent('D drive kholo'), 'd');
   assert.equal(parseDriveOpenIntent('drive D open karo'), 'd');
   assert.equal(parseDriveOpenIntent('what is a D drive'), null);
+});
+
+test('validates drive and folder targets without confusing downloads with the D drive', () => {
+  assert.equal(validateIntent('OPEN_FOLDER', 'downloads').path.endsWith('Downloads'), true);
+  assert.equal(validateIntent('OPEN_FOLDER', 'c drive').path, 'C:\\');
+  assert.equal(validateIntent('OPEN_FOLDER', 'd drive').path, 'D:\\');
+  assert.equal(validateIntent('OPEN_FOLDER', 'unknown').valid, false);
 });
 
 test('recognizes explicit WhatsApp commands without matching ordinary Hinglish', () => {

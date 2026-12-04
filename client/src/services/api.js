@@ -7,12 +7,12 @@ const LOCAL_CHAT_URL = LOCAL_API_BASE_URL.endsWith('/api')
   ? `${LOCAL_API_BASE_URL}/chat`
   : `${LOCAL_API_BASE_URL}/api/chat`;
 
-const looksLikeFastSystemCommand = (question) => /\b(?:time|date|youtube|whatsapp|drive|chrome|vscode|vs code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|lock (?:pc|laptop|screen)|shutdown|restart)\b/i.test(question);
+const looksLikeFastSystemCommand = (question) => /\b(?:time|date|youtube|whatsapp|google|drive|chrome|vscode|vs code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|lock (?:pc|laptop|screen)|shutdown|restart)\b/i.test(question);
 const requiresLocalDesktop = (question) => (
   /^(?:hey\s+)?(?:jarvis\s+)?(?:whatsapp|youtube)$/i.test(question.trim())
   || (
-    /\b(?:[a-z]\s*drive|drive\s+[a-z]|open|launch|start|play|search|watch|find|khol\w*|chala\w*|bajao|lagao|dikhao|bhej\w*|send|message|msg|lock|shutdown|restart)\b/i.test(question)
-    && /\b(?:drive|chrome|vscode|vs\s*code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|whatsapp|youtube|pc|laptop|screen)\b/i.test(question)
+    /\b(?:[a-z]\s*drive|drive\s+[a-z]|open|launch|start|play|search|watch|find|khol\w*|chala\w*|bajao|lagao|dikhao|bhej\w*|send|message|msg|lock|shutdown|restart|on|karo|kar\s+do)\b/i.test(question)
+    && /\b(?:drive|chrome|vscode|vs\s*code|notepad|calculator|calc|cmd|terminal|downloads|documents|desktop|whatsapp|youtube|google|pc|laptop|screen)\b/i.test(question)
   )
 );
 
@@ -80,7 +80,7 @@ export const uploadPdf = async (file) => {
 export const askQuestion = async (question) => {
   if (looksLikeFastSystemCommand(question) && !BASE_URL.includes('localhost')) {
     try {
-      const localResponse = await axios.post(LOCAL_CHAT_URL, { question }, { timeout: 1800 });
+      const localResponse = await axios.post(LOCAL_CHAT_URL, { question }, { timeout: 15_000 });
       if (localResponse.data?.success) {
         return localResponse.data;
       }
@@ -88,7 +88,7 @@ export const askQuestion = async (question) => {
       if (requiresLocalDesktop(question)) {
         return {
           success: false,
-          error: 'Local JARVIS desktop service is not reachable. Start the JARVIS server on this PC to open drives or desktop apps.'
+          error: 'Local JARVIS server nahi mil raha. Isi PC par server start karke phir command boliye; cloud server local apps ya drives nahi khol sakta.'
         };
       }
     }
@@ -96,7 +96,7 @@ export const askQuestion = async (question) => {
     if (requiresLocalDesktop(question)) {
       return {
         success: false,
-        error: 'This action needs the JARVIS server running on this PC. A cloud server cannot open your local apps or drives.'
+        error: 'Yeh kaam karne ke liye isi PC par JARVIS server chalu hona chahiye. Cloud server local apps ya drives nahi khol sakta.'
       };
     }
   }

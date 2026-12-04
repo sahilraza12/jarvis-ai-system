@@ -48,16 +48,16 @@ export function validateIntent(intent, target) {
 
   if (intent === "OPEN_FOLDER") {
     const cleanFolder = (target || '').toLowerCase().trim();
-    if (cleanFolder.includes('d') || cleanFolder.includes('d drive')) {
+    if (/^(?:d|d drive|drive d)$/.test(cleanFolder)) {
       return { valid: true, path: 'D:\\', target: 'D Drive' };
     }
-    if (cleanFolder.includes('c') || cleanFolder.includes('c drive')) {
+    if (/^(?:c|c drive|drive c)$/.test(cleanFolder)) {
       return { valid: true, path: 'C:\\', target: 'C Drive' };
     }
     if (ALLOWED_FOLDERS[cleanFolder]) {
       return { valid: true, path: ALLOWED_FOLDERS[cleanFolder], target: cleanFolder };
     }
-    return { valid: true, path: ALLOWED_FOLDERS.downloads, target: 'Downloads' };
+    return { valid: false, reason: `Folder '${target}' is not in the allowlist.` };
   }
 
   return { valid: true };
